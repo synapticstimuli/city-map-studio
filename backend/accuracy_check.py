@@ -113,8 +113,12 @@ def compare_sources(extract_file, square, to_metric, cache_dir):
                                  index_dir=generator.road_index_dir(cache_dir))
         tags = {"highway": sorted(types[0]), "railway": sorted(types[1])}
         remote = generator.fetch_features_with_retry(square, tags)
-    remote = remote[remote.geometry.geom_type.isin(["LineString", "MultiLineString"])]
+    # The extract importer reads ways, so a pedestrian area or other closed
+    # way arrives as its outline; compare Overpass polygons the same way.
     remote = remote.reset_index(drop=True)
+    polygons = remote.geometry.geom_type.isin(["Polygon", "MultiPolygon"])
+    remote.loc[polygons, "geometry"] = remote.geometry[polygons].boundary
+    remote = remote[remote.geometry.geom_type.isin(["LineString", "MultiLineString"])]
     remote["geometry"] = shapely.intersection(remote.geometry.values, square)
     keep_types = types[0] | types[1]
     remote = remote[[

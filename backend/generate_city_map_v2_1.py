@@ -468,6 +468,35 @@ def choose_extract(args, key):
     return None, message
 
 
+# Boundary parts farther than this from the city's largest part (for example
+# San Francisco's Farallon Islands, 30 km out to sea) are left off the map, so
+# they do not shrink the city on the page (ADR-008).
+OUTLYING_PART_KM = 10.0
+
+
+def main_city_part(boundary_xy, max_gap_km=OUTLYING_PART_KM):
+    """The projected boundary without parts far from its largest part.
+
+    Parts within ``max_gap_km`` (islands just offshore, a neighbourhood across
+    a river) are kept. A single-part boundary is returned unchanged.
+    """
+    parts = list(getattr(boundary_xy, "geoms", [boundary_xy]))
+    parts = [p for p in parts if p.geom_type == "Polygon" and not p.is_empty]
+    if len(parts) <= 1:
+        return boundary_xy
+    largest = max(parts, key=lambda p: p.area)
+    kept = [p for p in parts if p.distance(largest) <= max_gap_km * 1000]
+    if len(kept) == len(parts):
+        return boundary_xy
+    dropped = [p for p in parts if p.distance(largest) > max_gap_km * 1000]
+    print(
+        f"Leaving out {len(dropped)} outlying boundary part(s) more than "
+        f"{max_gap_km:g} km from the city ({sum(p.area for p in dropped) / 1e6:.1f} km2)",
+        flush=True,
+    )
+    return kept[0] if len(kept) == 1 else MultiPolygon(kept)
+
+
 def regional_cache_name(width, height):
     """Geographic cache subfolder for full-page Regional maps (ADR-004)."""
     return f"regional_fullpage_{width:g}x{height:g}mm"
@@ -542,7 +571,7 @@ def load_geodata(args):
         # printed page frame around the centered city (ADR-004). The
         # --regional-buffer-km option no longer limits this; it is kept for
         # API and cache-key compatibility.
-        city_metric = transform(project_local, boundary)
+        city_metric = main_city_part(transform(project_local, boundary))
         _, print_frame = regional_display_frame(city_metric, args.width, args.height)
         # 2% extra so streets still reach the page edge after the frame is
         # re-projected to longitude/latitude; rendering clips to the page.
@@ -651,7 +680,7 @@ def create_svg(args):
     if local_crs is None:
         raise RuntimeError("Could not estimate a local metric coordinate system")
     transformer = Transformer.from_crs(boundary_gdf.crs, local_crs, always_xy=True)
-    boundary_xy = transform(transformer.transform, boundary)
+    boundary_xy = main_city_part(transform(transformer.transform, boundary))
     width, height = args.width, args.height
     xmin, ymin, xmax, ymax = boundary_xy.bounds
     if args.regional_context:

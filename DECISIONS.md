@@ -3,6 +3,30 @@
 Short records of significant technical decisions. Newest first. Each entry
 says what was decided, why, and how it is verified.
 
+## ADR-008: Leave far-off boundary parts off the map (v2.3)
+
+**Status:** proposed 2026-12-02, waiting for Rod's choice (recommended option).
+
+### Context
+San Francisco's administrative boundary has two parts: the city (353 km²,
+including bay water) and the Farallon Islands part (248 km², mostly sea),
+30.6 km offshore (`accuracy_check.py` on Rod's PC). Framing both drew the city
+at 45% of the size it gets alone.
+
+### Decision
+- When drawing, boundary parts farther than `OUTLYING_PART_KM` (10 km) from
+  the largest part are left out. The page is framed on what remains, and
+  streets on dropped parts are clipped away like any outside street. Parts
+  within 10 km, such as islands just offshore, are kept.
+- The cached `boundary.geojson` keeps the full boundary. The log names what
+  was left out. `RENDER_VERSION` is now `city-map-studio-svg-v2.3-mainpart`.
+- Cities with a single part, LA included, are unchanged.
+
+### Verification
+`backend/tests/test_outlying_parts.py`: the 10 km rule, and a map whose
+boundary has a far island equals the map without it in both modes (the
+outline ring may start at another vertex).
+
 ## ADR-007: Pick the local OSM extract that covers the city (v2.3)
 
 **Status:** accepted 2026-11-25, after San Francisco failed on Rod's PC.
