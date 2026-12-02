@@ -884,7 +884,8 @@ def create_svg(args):
     print("Print/source attribution: © OpenStreetMap contributors")
 
 
-def main():
+def build_parser():
+    """The generator's command line, also reused by accuracy_check.py."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--city", default=CITY)
     parser.add_argument("--county", default=COUNTY)
@@ -968,6 +969,11 @@ def main():
     )
     parser.add_argument("--extract-file", type=Path, default=None, help="Optional regional .osm.pbf file; bypasses Overpass")
     parser.add_argument("--output", type=Path, default=None)
+    return parser
+
+
+def main():
+    parser = build_parser()
     args = parser.parse_args()
     if not args.city.strip() or not args.state.strip() or not args.country.strip():
         parser.error("City, state, and country must be nonempty")
