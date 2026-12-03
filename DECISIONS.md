@@ -5,7 +5,7 @@ says what was decided, why, and how it is verified.
 
 ## ADR-008: Leave far-off boundary parts off the map (v2.3)
 
-**Status:** proposed 2026-12-02, waiting for Rod's choice (recommended option).
+**Status:** accepted 2026-12-03 (Rod: "remove any off-shore city geography that is that far from the main city").
 
 ### Context
 San Francisco's administrative boundary has two parts: the city (353 km²,
